@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Billing System</title>
+
+    <!-- Bootstrap for UI -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-4">
+    <h2 class="text-center">🧾 Retail Billing System</h2>
+
+    <!-- Customer -->
+    <input class="form-control my-2" id="customer" placeholder="Customer Name">
+
+    <!-- Product Inputs -->
+    <div class="row">
+        <div class="col"><input class="form-control" id="product" placeholder="Product"></div>
+        <div class="col"><input class="form-control" id="price" type="number" placeholder="Price"></div>
+        <div class="col"><input class="form-control" id="qty" type="number" placeholder="Qty"></div>
+        <div class="col">
+            <button class="btn btn-success w-100" onclick="addItem()">Add</button>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <table class="table table-bordered mt-4">
+        <thead class="table-dark">
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Qty</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody id="bill"></tbody>
+    </table>
+
+    <!-- Totals -->
+    <h5>Subtotal: ₹<span id="subtotal">0</span></h5>
+    <h5>GST (18%): ₹<span id="gst">0</span></h5>
+    <h4>Total: ₹<span id="total">0</span></h4>
+
+    <!-- Buttons -->
+    <button class="btn btn-primary" onclick="saveBill()">Save Bill</button>
+    <button class="btn btn-warning" onclick="downloadPDF()">Download PDF</button>
+    <button class="btn btn-secondary" onclick="window.print()">Print</button>
+
+</div>
+
+<script>
+let items = [];
+let subtotal = 0;
+
+function addItem() {
+    let p = document.getElementById("product").value;
+    let price = parseFloat(document.getElementById("price").value);
+    let qty = parseInt(document.getElementById("qty").value);
+
+    if (!p || isNaN(price) || isNaN(qty)) {
+        alert("Enter valid details");
+        return;
+    }
+
+    let total = price * qty;
+    items.push({p, price, qty, total});
+
+    subtotal += total;
+
+    render();
+    clearInputs();
+}
+
+function render() {
+    let bill = document.getElementById("bill");
+    bill.innerHTML = "";
+
+    items.forEach(i => {
+        bill.innerHTML += `
+        <tr>
+            <td>${i.p}</td>
+            <td>${i.price}</td>
+            <td>${i.qty}</td>
+            <td>${i.total}</td>
+        </tr>`;
+    });
+
+    let gst = subtotal * 0.18;
+    let total = subtotal + gst;
+
+    document.getElementById("subtotal").innerText = subtotal.toFixed(2);
+    document.getElementById("gst").innerText = gst.toFixed(2);
+    document.getElementById("total").innerText = total.toFixed(2);
+}
+
+function clearInputs() {
+    product.value = "";
+    price.value = "";
+    qty.value = "";
+}
+
+function saveBill() {
+    let customer = document.getElementById("customer").value;
+
+    let billData = {
+        customer,
+        items,
+        subtotal,
+        date: new Date().toLocaleString()
+    };
+
+    let bills = JSON.parse(localStorage.getItem("bills")) || [];
+    bills.push(billData);
+
+    localStorage.setItem("bills", JSON.stringify(bills));
+
+    alert("Bill Saved!");
+}
+
+async function downloadPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    let customer = document.getElementById("customer").value;
+
+    doc.text("Retail Invoice", 20, 20);
+    doc.text("Customer: " + customer, 20, 30);
+
+    let y = 40;
+
+    items.forEach(i => {
+        doc.text(`${i.p} - ${i.qty} x ₹${i.price} = ₹${i.total}`, 20, y);
+        y += 10;
+    });
+
+    let gst = subtotal * 0.18;
+    let total = subtotal + gst;
+
+    doc.text("Subtotal: ₹" + subtotal, 20, y + 10);
+    doc.text("GST: ₹" + gst.toFixed(2), 20, y + 20);
+    doc.text("Total: ₹" + total.toFixed(2), 20, y + 30);
+
+    doc.save("invoice.pdf");
+}
+</script>
+
+</body>
+</html>
